@@ -1,7 +1,9 @@
 import axios from 'axios';
 
-// base URL - the Vite proxy handles /api -> localhost:5000 in dev
-const BASE = '/api/todos';
+// In dev: Vite proxy forwards /api -> localhost:5000
+// In production: VITE_API_URL = Render backend URL
+const API_BASE = import.meta.env.VITE_API_URL || '';
+const BASE = `${API_BASE}/api/todos`;
 
 // fetch all todos - optional filters: { completed, priority }
 export const getAllTodos = (params = {}) =>

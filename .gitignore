@@ -4,6 +4,10 @@ node_modules/
 # environment variables - keep secrets out of git
 .env
 
+# personal notes with credentials - don't push this!
+notes
+
+
 # build output
 dist/
 build/
