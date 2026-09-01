@@ -1,0 +1,17 @@
+# node modules - never commit these
+node_modules/
+
+# environment variables - keep secrets out of git
+.env
+
+# build output
+dist/
+build/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# editor folders
+.vscode/
+.idea/
