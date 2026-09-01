@@ -1,14 +1,12 @@
 import { useNavigate } from 'react-router-dom';
 import { updateTodo, deleteTodo } from '../api/todos';
 
-// format a date string nicely, e.g. "Sep 3, 2026"
 function formatDate(dateStr) {
   if (!dateStr) return null;
   const d = new Date(dateStr);
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-// check if a due date has already passed
 function isOverdue(dateStr, completed) {
   if (!dateStr || completed) return false;
   return new Date(dateStr) < new Date();
@@ -17,7 +15,6 @@ function isOverdue(dateStr, completed) {
 function TodoCard({ todo, onToggle, onDelete }) {
   const navigate = useNavigate();
 
-  // toggle completion - stop propagation so the card click (navigate) doesn't fire
   const handleToggle = async (e) => {
     e.stopPropagation();
     try {
@@ -28,7 +25,6 @@ function TodoCard({ todo, onToggle, onDelete }) {
     }
   };
 
-  // delete - same deal, stop the click from bubbling
   const handleDelete = async (e) => {
     e.stopPropagation();
     if (!window.confirm('Delete this todo?')) return;
@@ -49,18 +45,19 @@ function TodoCard({ todo, onToggle, onDelete }) {
       role="button"
       tabIndex={0}
       onKeyDown={(e) => e.key === 'Enter' && navigate(`/todo?id=${todo._id}`)}
+      aria-label={`Todo: ${todo.title}`}
     >
-      {/* circle checkbox */}
+      {/* Square checkbox — not a circle */}
       <button
         className={`todo-check ${todo.completed ? 'checked' : ''}`}
         onClick={handleToggle}
         title={todo.completed ? 'Mark as pending' : 'Mark as done'}
-        aria-label="Toggle completion"
+        aria-label={todo.completed ? 'Mark as pending' : 'Mark as done'}
       >
         {todo.completed && <span className="check-icon">✓</span>}
       </button>
 
-      {/* main content */}
+      {/* Content */}
       <div className="todo-content">
         <div className="todo-title">{todo.title}</div>
         {todo.description && (
@@ -70,26 +67,24 @@ function TodoCard({ todo, onToggle, onDelete }) {
           <span className={`priority-badge ${todo.priority}`}>{todo.priority}</span>
           {todo.dueDate && (
             <span className={`due-date ${overdue ? 'overdue' : ''}`}>
-              {overdue ? '⚠ ' : '📅 '}
-              {overdue ? 'Overdue · ' : ''}
-              {formatDate(todo.dueDate)}
+              {overdue ? '! ' : ''}{formatDate(todo.dueDate)}
             </span>
           )}
-          {todo.tags && todo.tags.slice(0, 3).map((tag) => (
-            <span key={tag} className="tag">#{tag}</span>
+          {todo.tags && todo.tags.slice(0, 2).map((tag) => (
+            <span key={tag} className="tag">{tag}</span>
           ))}
         </div>
       </div>
 
-      {/* delete button - only visible on hover via CSS */}
+      {/* Delete — only on hover */}
       <div className="todo-actions">
         <button
           className="btn btn-ghost btn-sm"
           onClick={handleDelete}
-          title="Delete todo"
+          title="Delete"
           aria-label="Delete todo"
         >
-          🗑
+          ×
         </button>
       </div>
     </div>

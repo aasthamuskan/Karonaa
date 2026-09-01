@@ -3,21 +3,33 @@ import { getAllTodos } from '../api/todos';
 import TodoCard from '../components/TodoCard';
 import AddTodoModal from '../components/AddTodoModal';
 
+// Skeleton placeholder rows shown while loading
+function SkeletonList() {
+  return (
+    <div className="skeleton-list">
+      {[1, 2, 3, 4].map((i) => (
+        <div key={i} className="skeleton-row">
+          <div className="skeleton-box sk-check" />
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div className="skeleton-box sk-title" style={{ width: `${55 + i * 8}%` }} />
+            <div className="skeleton-box sk-meta" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ── TodoList page (/index route) ──────────────────────────────
-// Shows all todos with filter and sort controls
-// ─────────────────────────────────────────────────────────────
 function TodoList() {
   const [todos, setTodos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showModal, setShowModal] = useState(false);
-  const [filter, setFilter] = useState('all'); // 'all' | 'active' | 'completed'
-  const [sortBy, setSortBy] = useState('newest'); // 'newest' | 'oldest' | 'dueDate' | 'priority'
+  const [filter, setFilter] = useState('all');     // 'all' | 'active' | 'completed'
+  const [sortBy, setSortBy] = useState('newest');  // 'newest' | 'oldest' | 'dueDate' | 'priority'
 
-  // fetch all todos on mount
-  useEffect(() => {
-    fetchTodos();
-  }, []);
+  useEffect(() => { fetchTodos(); }, []);
 
   const fetchTodos = async () => {
     try {
@@ -26,23 +38,17 @@ function TodoList() {
       setTodos(data);
     } catch (err) {
       console.error('Error loading todos:', err);
-      setError('Could not load todos. Is the backend running?');
+      setError('Could not reach the server. Is the backend running?');
     } finally {
       setLoading(false);
     }
   };
 
-  // ── Derived state ─────────────────────────────────────────
-
-  // filter first, then sort - both are done client-side since the list is small
   const filteredAndSorted = useMemo(() => {
     let list = [...todos];
-
-    // apply filter
     if (filter === 'active')    list = list.filter((t) => !t.completed);
     if (filter === 'completed') list = list.filter((t) => t.completed);
 
-    // apply sort
     const priorityOrder = { high: 0, medium: 1, low: 2 };
     list.sort((a, b) => {
       if (sortBy === 'newest')   return new Date(b.createdAt) - new Date(a.createdAt);
@@ -51,7 +57,6 @@ function TodoList() {
       if (sortBy === 'priority') return priorityOrder[a.priority] - priorityOrder[b.priority];
       return 0;
     });
-
     return list;
   }, [todos, filter, sortBy]);
 
@@ -59,63 +64,40 @@ function TodoList() {
   const completedCount = todos.filter((t) => t.completed).length;
   const pendingCount   = totalCount - completedCount;
 
-  // ── Event handlers ────────────────────────────────────────
-
-  // called when a card's toggle button is clicked
   const handleToggle = (id, newStatus) => {
-    setTodos((prev) =>
-      prev.map((t) => (t._id === id ? { ...t, completed: newStatus } : t))
-    );
+    setTodos((prev) => prev.map((t) => (t._id === id ? { ...t, completed: newStatus } : t)));
   };
 
-  // called when a card's delete button is clicked
   const handleDelete = (id) => {
     setTodos((prev) => prev.filter((t) => t._id !== id));
   };
 
-  // called after the modal successfully creates a new todo
   const handleAdd = (newTodo) => {
     setTodos((prev) => [newTodo, ...prev]);
   };
 
-  // ── Render ────────────────────────────────────────────────
-
-  if (loading) {
-    return (
-      <div className="page-wrapper">
-        <div className="loading">
-          <div className="spinner"></div>
-          <p>Loading your todos…</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="page-wrapper">
-        <div className="error-msg">
-          <p style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>⚠️</p>
-          <p>{error}</p>
-          <button className="btn btn-secondary" style={{ marginTop: '1rem' }} onClick={fetchTodos}>
-            Retry
-          </button>
-        </div>
-      </div>
-    );
-  }
+  // ── Render ──────────────────────────────────────────────────
 
   return (
     <div className="page-wrapper">
-      {/* page heading */}
+      {/* Header */}
       <div className="page-header">
-        <h1 className="page-title">
-          My <span>Todos</span>
-        </h1>
-        <p className="page-subtitle">Click any todo to see its full details.</p>
+        <div>
+          <h1 className="page-title">
+            My <em>todos</em>
+          </h1>
+          <p className="page-subtitle">Click any item to view details.</p>
+        </div>
+        <button
+          id="add-todo-btn"
+          className="btn btn-compose"
+          onClick={() => setShowModal(true)}
+        >
+          + New
+        </button>
       </div>
 
-      {/* quick stats */}
+      {/* Stats */}
       <div className="stats-bar">
         <div className="stat-chip">
           <span className="count">{totalCount}</span> total
@@ -128,7 +110,7 @@ function TodoList() {
         </div>
       </div>
 
-      {/* filter + sort toolbar */}
+      {/* Toolbar */}
       <div className="toolbar">
         <div className="filter-group" role="group" aria-label="Filter todos">
           {['all', 'active', 'completed'].map((f) => (
@@ -142,47 +124,63 @@ function TodoList() {
           ))}
         </div>
 
+        <div className="toolbar-spacer" />
+
         <select
           className="sort-select"
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
           aria-label="Sort todos"
         >
-          <option value="newest">Newest first</option>
-          <option value="oldest">Oldest first</option>
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
           <option value="dueDate">Due date</option>
           <option value="priority">Priority</option>
         </select>
-
-        <div className="toolbar-spacer" />
-
-        <button
-          id="add-todo-btn"
-          className="btn btn-primary"
-          onClick={() => setShowModal(true)}
-        >
-          + Add Todo
-        </button>
       </div>
 
-      {/* todo list or empty state */}
-      {filteredAndSorted.length === 0 ? (
+      {/* Loading skeleton */}
+      {loading && (
+        <div className="loading">
+          <div className="loading-label">Loading</div>
+          <SkeletonList />
+        </div>
+      )}
+
+      {/* Error */}
+      {!loading && error && (
+        <div className="error-msg">
+          <div className="error-code">Connection error</div>
+          <p>{error}</p>
+          <button className="btn btn-secondary btn-sm" onClick={fetchTodos}>
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* Empty state */}
+      {!loading && !error && filteredAndSorted.length === 0 && (
         <div className="empty-state">
           <div className="empty-icon">
-            {filter === 'completed' ? '🎉' : filter === 'active' ? '🌟' : '📭'}
+            {filter === 'completed' ? '— No completed todos' :
+             filter === 'active'    ? '— All caught up' :
+                                      '— Nothing here yet'}
           </div>
           <h3>
-            {filter === 'completed' && 'No completed todos yet'}
-            {filter === 'active'    && 'No pending todos!'}
-            {filter === 'all'       && 'No todos yet'}
+            {filter === 'completed' && 'Nothing completed yet'}
+            {filter === 'active'    && 'No pending tasks'}
+            {filter === 'all'       && 'Start fresh'}
           </h3>
           <p>
             {filter === 'all'
-              ? 'Hit "Add Todo" to get started.'
-              : 'Switch the filter to see other todos.'}
+              ? 'Hit "+ New" to add your first todo.'
+              : 'Switch the filter above to see other todos.'}
           </p>
         </div>
-      ) : (
+      )}
+
+      {/* Todo list */}
+      {!loading && !error && filteredAndSorted.length > 0 && (
         <div className="todo-list">
           {filteredAndSorted.map((todo) => (
             <TodoCard
@@ -195,7 +193,7 @@ function TodoList() {
         </div>
       )}
 
-      {/* add todo modal */}
+      {/* Add modal */}
       {showModal && (
         <AddTodoModal
           onClose={() => setShowModal(false)}

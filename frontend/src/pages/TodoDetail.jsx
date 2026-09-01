@@ -2,31 +2,22 @@ import { useState, useEffect } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { getTodoById, updateTodo, deleteTodo } from '../api/todos';
 
-// helper - turns a JS Date into a readable string
-function formatDate(dateStr) {
+function formatDateTime(dateStr) {
   if (!dateStr) return '—';
   return new Date(dateStr).toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
+    month: 'short', day: 'numeric', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
   });
 }
 
 function formatDueDate(dateStr) {
   if (!dateStr) return '—';
   return new Date(dateStr).toLocaleDateString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
+    month: 'long', day: 'numeric', year: 'numeric',
   });
 }
 
-// ── TodoDetail page (/todo?id=<id>) ───────────────────────────
-// Displays the full details of a single todo.
-// The todo ID comes in via query parameter ?id=...
-// ─────────────────────────────────────────────────────────────
+// ── TodoDetail page (/todo?id=<id>) ──────────────────────────
 function TodoDetail() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -36,22 +27,15 @@ function TodoDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // inline edit state
   const [editingTitle, setEditingTitle] = useState(false);
-  const [editingDesc, setEditingDesc] = useState(false);
+  const [editingDesc,  setEditingDesc]  = useState(false);
   const [titleValue, setTitleValue] = useState('');
-  const [descValue, setDescValue] = useState('');
+  const [descValue,  setDescValue]  = useState('');
 
-  // toast notification state
   const [toast, setToast] = useState(null);
 
-  // fetch the todo when the page loads (or when the id changes)
   useEffect(() => {
-    if (!todoId) {
-      setError('No todo ID provided in the URL.');
-      setLoading(false);
-      return;
-    }
+    if (!todoId) { setError('No todo ID in URL.'); setLoading(false); return; }
     fetchTodo();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [todoId]);
@@ -71,24 +55,21 @@ function TodoDetail() {
     }
   };
 
-  // show a small toast message for 2.5 seconds
   const showToast = (msg, type = 'success') => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 2500);
   };
 
-  // toggle completion
   const handleToggleComplete = async () => {
     try {
       const updated = await updateTodo(todo._id, { completed: !todo.completed });
       setTodo(updated);
-      showToast(updated.completed ? 'Marked as done ✓' : 'Marked as pending');
-    } catch (err) {
+      showToast(updated.completed ? 'Marked as done' : 'Marked as pending');
+    } catch {
       showToast('Update failed', 'error');
     }
   };
 
-  // save inline title edit
   const handleSaveTitle = async () => {
     if (!titleValue.trim()) return;
     try {
@@ -96,54 +77,63 @@ function TodoDetail() {
       setTodo(updated);
       setEditingTitle(false);
       showToast('Title updated');
-    } catch (err) {
+    } catch {
       showToast('Update failed', 'error');
     }
   };
 
-  // save inline description edit
   const handleSaveDesc = async () => {
     try {
       const updated = await updateTodo(todo._id, { description: descValue });
       setTodo(updated);
       setEditingDesc(false);
-      showToast('Description updated');
-    } catch (err) {
+      showToast('Notes updated');
+    } catch {
       showToast('Update failed', 'error');
     }
   };
 
-  // delete and go back to list
   const handleDelete = async () => {
     if (!window.confirm('Permanently delete this todo?')) return;
     try {
       await deleteTodo(todo._id);
       navigate('/');
-    } catch (err) {
+    } catch {
       showToast('Delete failed', 'error');
     }
   };
 
-  // ── Render states ─────────────────────────────────────────
-
+  // ── Loading ────────────────────────────────────────────────
   if (loading) {
     return (
       <div className="page-wrapper">
         <div className="loading">
-          <div className="spinner"></div>
-          <p>Loading todo…</p>
+          <div className="loading-label">Loading</div>
+          <div className="skeleton-list">
+            {[1, 2].map((i) => (
+              <div key={i} className="skeleton-row">
+                <div className="skeleton-box sk-check" />
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div className="skeleton-box sk-title" style={{ width: `${50 + i * 15}%` }} />
+                  <div className="skeleton-box sk-meta" />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     );
   }
 
+  // ── Error ──────────────────────────────────────────────────
   if (error || !todo) {
     return (
       <div className="page-wrapper">
-        <Link to="/" className="detail-back">← Back to todos</Link>
+        <Link to="/" className="detail-back">← All todos</Link>
         <div className="error-msg">
-          <p style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🔍</p>
-          <p>{error || 'Todo not found.'}</p>
+          <div className="error-code">Not found</div>
+          <p>{error || 'This todo does not exist.'}</p>
+          <Link to="/" className="btn btn-secondary btn-sm">Go back</Link>
         </div>
       </div>
     );
@@ -153,12 +143,24 @@ function TodoDetail() {
 
   return (
     <div className="page-wrapper">
-      {/* breadcrumb back link */}
-      <Link to="/" className="detail-back">← Back to all todos</Link>
+      {/* Back link */}
+      <Link to="/" className="detail-back">← All todos</Link>
 
-      {/* main detail card */}
+      {/* Status indicator */}
+      <div className="detail-status-row">
+        <span className={`status-dot ${todo.completed ? 'done' : ''}`} />
+        <span className="status-label">
+          {todo.completed ? 'Completed' : overdueCheck ? 'Overdue' : 'Pending'}
+        </span>
+        {overdueCheck && (
+          <span className="status-label" style={{ color: 'var(--red)', marginLeft: 4 }}>
+            — past due
+          </span>
+        )}
+      </div>
+
       <div className="detail-card">
-        {/* title row - click the pencil icon to edit inline */}
+        {/* Title — click pencil to edit inline */}
         <div className="detail-title-row">
           {editingTitle ? (
             <div className="editable-field">
@@ -167,7 +169,7 @@ function TodoDetail() {
                 value={titleValue}
                 onChange={(e) => setTitleValue(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleSaveTitle();
+                  if (e.key === 'Enter')  handleSaveTitle();
                   if (e.key === 'Escape') setEditingTitle(false);
                 }}
                 autoFocus
@@ -187,104 +189,98 @@ function TodoDetail() {
                 title="Edit title"
                 aria-label="Edit title"
               >
-                ✏️
+                ✎
               </button>
             </>
           )}
         </div>
 
-        {/* description - click pencil to edit */}
-        {editingDesc ? (
-          <div style={{ marginBottom: '1.5rem' }}>
-            <textarea
-              className="inline-textarea"
-              value={descValue}
-              onChange={(e) => setDescValue(e.target.value)}
-              rows={4}
-              autoFocus
-            />
-            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-              <button className="btn btn-primary btn-sm" onClick={handleSaveDesc}>Save</button>
-              <button className="btn btn-secondary btn-sm" onClick={() => setEditingDesc(false)}>Cancel</button>
+        {/* Description */}
+        <div className="detail-desc-row">
+          {editingDesc ? (
+            <div>
+              <textarea
+                className="inline-textarea"
+                value={descValue}
+                onChange={(e) => setDescValue(e.target.value)}
+                rows={4}
+                autoFocus
+              />
+              <div style={{ display: 'flex', gap: 'var(--s2)', marginTop: 'var(--s2)' }}>
+                <button className="btn btn-primary btn-sm" onClick={handleSaveDesc}>Save</button>
+                <button className="btn btn-secondary btn-sm" onClick={() => setEditingDesc(false)}>Cancel</button>
+              </div>
             </div>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
-            <p className="detail-desc" style={{ flex: 1 }}>
-              {todo.description || <em style={{ color: 'var(--text-muted)' }}>No description.</em>}
-            </p>
-            <button
-              className="btn btn-ghost btn-sm"
-              onClick={() => setEditingDesc(true)}
-              title="Edit description"
-              aria-label="Edit description"
-            >
-              ✏️
-            </button>
-          </div>
-        )}
+          ) : (
+            <div style={{ display: 'flex', gap: 'var(--s3)', alignItems: 'flex-start' }}>
+              <p className="detail-desc" style={{ flex: 1 }}>
+                {todo.description || (
+                  <em style={{ color: 'var(--ink-3)', fontStyle: 'normal' }}>No notes.</em>
+                )}
+              </p>
+              <button
+                className="btn btn-ghost btn-sm"
+                onClick={() => setEditingDesc(true)}
+                title="Edit notes"
+                aria-label="Edit notes"
+              >
+                ✎
+              </button>
+            </div>
+          )}
+        </div>
 
-        {/* metadata grid */}
+        {/* Metadata — ruled two-column table */}
         <div className="detail-meta-grid">
           <div className="meta-item">
-            <label>Status</label>
-            <span className="meta-value">
-              {todo.completed ? '✅ Completed' : '🕐 Pending'}
-            </span>
-          </div>
-
-          <div className="meta-item">
             <label>Priority</label>
-            <span className={`priority-badge ${todo.priority}`} style={{ display: 'inline-block' }}>
-              {todo.priority}
-            </span>
+            <span className={`priority-badge ${todo.priority} meta-value`}>{todo.priority}</span>
           </div>
 
           <div className="meta-item">
-            <label>Due Date</label>
-            <span className={`meta-value ${overdueCheck ? '' : ''}`} style={{ color: overdueCheck ? 'var(--danger)' : 'inherit' }}>
-              {overdueCheck ? '⚠ Overdue · ' : ''}
+            <label>Due date</label>
+            <span className="meta-value" style={{ color: overdueCheck ? 'var(--red)' : undefined }}>
               {formatDueDate(todo.dueDate)}
             </span>
           </div>
 
           <div className="meta-item">
             <label>Tags</label>
-            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.1rem' }}>
+            <div style={{ display: 'flex', gap: 'var(--s2)', flexWrap: 'wrap', marginTop: 2 }}>
               {todo.tags && todo.tags.length > 0
-                ? todo.tags.map((tag) => <span key={tag} className="tag">#{tag}</span>)
-                : <span className="meta-value">—</span>
+                ? todo.tags.map((tag) => <span key={tag} className="tag">{tag}</span>)
+                : <span className="meta-value" style={{ color: 'var(--ink-3)' }}>—</span>
               }
             </div>
           </div>
 
           <div className="meta-item">
-            <label>Created At</label>
-            <span className="meta-value">{formatDate(todo.createdAt)}</span>
+            <label>Created</label>
+            <span className="meta-value">{formatDateTime(todo.createdAt)}</span>
           </div>
 
           <div className="meta-item">
-            <label>Last Updated</label>
-            <span className="meta-value">{formatDate(todo.updatedAt)}</span>
+            <label>Last updated</label>
+            <span className="meta-value">{formatDateTime(todo.updatedAt)}</span>
           </div>
 
           <div className="meta-item">
-            <label>Todo ID</label>
-            <span className="meta-value" style={{ fontSize: '0.75rem', color: 'var(--text-muted)', wordBreak: 'break-all' }}>
+            <label>ID</label>
+            <span className="meta-value" style={{ fontSize: '0.7rem', color: 'var(--ink-3)', wordBreak: 'break-all', fontFamily: 'var(--font-mono)' }}>
               {todo._id}
             </span>
           </div>
         </div>
       </div>
 
-      {/* action buttons */}
+      {/* Actions */}
       <div className="detail-actions">
         <button
           id="toggle-complete-btn"
           className={`btn ${todo.completed ? 'btn-secondary' : 'btn-primary'}`}
           onClick={handleToggleComplete}
         >
-          {todo.completed ? '↩ Mark as Pending' : '✓ Mark as Done'}
+          {todo.completed ? '↩ Mark as pending' : '✓ Mark as done'}
         </button>
 
         <button
@@ -292,13 +288,13 @@ function TodoDetail() {
           className="btn btn-danger"
           onClick={handleDelete}
         >
-          🗑 Delete
+          Delete
         </button>
       </div>
 
-      {/* toast */}
+      {/* Toast */}
       {toast && (
-        <div className={`toast ${toast.type}`}>
+        <div className={`toast ${toast.type}`} role="status" aria-live="polite">
           {toast.msg}
         </div>
       )}
