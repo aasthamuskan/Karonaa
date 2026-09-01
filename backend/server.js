@@ -7,10 +7,10 @@ const todoRoutes = require('./routes/todos');
 
 const app = express();
 
-// allow the React dev server in dev, and the Vercel URL in production
+// allow all origins (fix for deployment - can restrict later)
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
-  credentials: true,
+  origin: '*',
+  credentials: false,
 }));
 
 // parse incoming JSON request bodies
