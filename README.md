@@ -3,7 +3,7 @@
 A full-stack task management application built with the **MERN stack** — MongoDB, Express, React, and Node.js. The app lets users create, view, edit, filter, sort, and delete todos with support for priorities, due dates, and tags.
 
 **Live Demo**
-- Frontend (Vercel): _add your Vercel URL here_
+- Frontend (Vercel):(https://ziptrrip-assignment.vercel.app/)
 - Backend API (Render): https://ziptrrip-assignment-1pih.onrender.com
 
 **Repository:** https://github.com/aasthamuskan/ziptrrip_assignment
