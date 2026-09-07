@@ -59,6 +59,40 @@
   --duration: 160ms;
 }
 
+
+/* ── Light Mode Tokens ([data-theme='light'] overrides) ───────────────── */
+[data-theme='light'] {
+  --bg:          #faf8f5;
+  --bg-raised:   #f2ede6;
+  --bg-surface:  #ede7dd;
+  --bg-overlay:  #e5ddd1;
+
+  --rule:        #d8cfc4;
+  --rule-strong: #c5b9ab;
+
+  --ink:         #1a1613;
+  --ink-2:       #4a3f35;
+  --ink-3:       #8a7a6d;
+  --ink-4:       #b5a898;
+
+  --amber:       #b8860b;
+  --amber-dim:   rgba(184, 134, 11, 0.10);
+  --amber-rule:  rgba(184, 134, 11, 0.25);
+
+  --green:       #3a7d38;
+  --green-dim:   rgba(58, 125, 56, 0.10);
+  --red:         #9b3d33;
+  --red-dim:     rgba(155, 61, 51, 0.10);
+  --yellow:      #a07c10;
+  --yellow-dim:  rgba(160, 124, 16, 0.10);
+}
+
+/* Smooth transition when switching themes */
+body, .navbar, .todo-card, .modal-backdrop, .modal, .form-input,
+.form-textarea, .form-select, .toast {
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+
 /* ── Reset ─────────────────────────────────────────────────── */
 *, *::before, *::after {
   box-sizing: border-box;
@@ -863,6 +897,34 @@ body {
   border: none;
   padding: 0;
   margin-bottom: var(--s8);
+}
+
+
+/* ── Theme Toggle Button ───────────────────────────────────────────────── */
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: color var(--duration), border-color var(--duration), background var(--duration);
+  flex-shrink: 0;
+}
+
+.theme-toggle:hover {
+  color: var(--amber);
+  border-color: var(--amber-rule);
+  background: var(--amber-dim);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
 }
 
 /* ── Responsive ────────────────────────────────────────────── */

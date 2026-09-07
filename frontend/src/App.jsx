@@ -1,14 +1,33 @@
+import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import TodoList from './pages/TodoList';
 import TodoDetail from './pages/TodoDetail';
 
-// App is just the router + the navbar wrapper
-// Each route renders a separate page component - no SPA tricks
+// Read saved preference; default to dark if none stored
+function getInitialTheme() {
+  try {
+    const saved = localStorage.getItem('karona-theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch (_) {}
+  return 'dark';
+}
+
 function App() {
+  const [theme, setTheme] = useState(getInitialTheme);
+
+  // Sync data-theme attribute + localStorage whenever theme changes
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try { localStorage.setItem('karona-theme', theme); } catch (_) {}
+  }, [theme]);
+
+  const toggleTheme = () =>
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+
   return (
     <BrowserRouter>
-      <Navbar />
+      <Navbar theme={theme} onToggle={toggleTheme} />
       <Routes>
         <Route path="/"     element={<TodoList />} />
         <Route path="/todo" element={<TodoDetail />} />
