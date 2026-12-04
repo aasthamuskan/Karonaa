@@ -1,4 +1,5 @@
-# Ziptrrip Todo App
+#Karona
+
 
 A full-stack task management application built with the **MERN stack** — MongoDB, Express, React, and Node.js. The app lets users create, view, edit, filter, sort, and delete todos with support for priorities, due dates, and tags.
 
